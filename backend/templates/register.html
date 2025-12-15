@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Register | AI Medical Assistant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body{
+      margin:0; height:100vh; display:flex; justify-content:center; align-items:center;
+      font-family:Arial, sans-serif;
+      background:linear-gradient(135deg,#43e97b,#38f9d7);
+    }
+    .card{
+      background:#fff; padding:30px; width:90%; max-width:360px;
+      border-radius:14px; box-shadow:0 10px 25px rgba(0,0,0,.2);
+      text-align:center;
+    }
+    h2{color:#198754;}
+    .input-box{display:flex; align-items:center; margin:12px 0;}
+    .input-box span{padding:10px; background:#e9fff3; border-radius:8px 0 0 8px;}
+    .input-box input{
+      width:100%; padding:12px; border:1px solid #ccc;
+      border-left:none; border-radius:0 8px 8px 0;
+    }
+    .strength{
+      height:6px; background:#ddd; border-radius:5px; margin-top:5px;
+    }
+    .strength div{
+      height:100%; width:0%; border-radius:5px;
+    }
+    button{
+      width:100%; padding:12px; margin-top:15px;
+      background:#198754; color:#fff; border:none;
+      border-radius:8px; font-size:16px; cursor:pointer;
+    }
+    button:hover{background:#146c43;}
+    .link{margin-top:12px;}
+    .link a{color:#198754; text-decoration:none; font-weight:bold;}
+    #msg{margin-top:10px;}
+  </style>
+</head>
+
+<body>
+<div class="card">
+  <h2>Create Account</h2>
+
+  <div class="input-box">
+    <span>👤</span>
+    <input id="u" placeholder="Username">
+  </div>
+
+  <div class="input-box">
+    <span>🔒</span>
+    <input id="p" type="password" placeholder="Password" onkeyup="checkStrength()">
+  </div>
+
+  <div class="strength"><div id="bar"></div></div>
+
+  <button onclick="register()">Register</button>
+  <p id="msg"></p>
+
+  <div class="link">
+    Already registered? <a href="/login">Login</a>
+  </div>
+</div>
+
+<script>
+function checkStrength(){
+  const v = p.value;
+  const bar = document.getElementById("bar");
+  let strength = 0;
+
+  if(v.length >= 6) strength++;
+  if(/[A-Z]/.test(v)) strength++;
+  if(/[0-9]/.test(v)) strength++;
+
+  if(strength===1){bar.style.width="33%"; bar.style.background="red";}
+  if(strength===2){bar.style.width="66%"; bar.style.background="orange";}
+  if(strength===3){bar.style.width="100%"; bar.style.background="green";}
+}
+
+function register(){
+  fetch("/register",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({username:u.value,password:p.value})
+  })
+  .then(r=>r.json())
+  .then(d=>{
+    if(d.status==="success"){
+      msg.style.color="green";
+      msg.innerText="Registered! Redirecting...";
+      setTimeout(()=>location="/login",1200);
+    } else msg.innerText="User already exists";
+  });
+}
+</script>
+</body>
+</html>

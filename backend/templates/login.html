@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Login | AI Medical Assistant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body{
+      margin:0; height:100vh; display:flex; justify-content:center; align-items:center;
+      font-family:Arial, sans-serif;
+      background:linear-gradient(135deg,#4facfe,#00f2fe);
+    }
+    .card{
+      background:#fff; padding:30px; width:90%; max-width:360px;
+      border-radius:14px; box-shadow:0 10px 25px rgba(0,0,0,.2);
+      text-align:center;
+    }
+    h2{color:#0d6efd;}
+    .input-box{display:flex; align-items:center; margin:12px 0;}
+    .input-box span{padding:10px; background:#e9f1ff; border-radius:8px 0 0 8px;}
+    .input-box input{
+      width:100%; padding:12px; border:1px solid #ccc;
+      border-left:none; border-radius:0 8px 8px 0;
+    }
+    button{
+      width:100%; padding:12px; margin-top:15px;
+      background:#0d6efd; color:#fff; border:none;
+      border-radius:8px; font-size:16px; cursor:pointer;
+    }
+    button:hover{background:#084298;}
+    .link{margin-top:12px;}
+    .link a{color:#0d6efd; text-decoration:none; font-weight:bold;}
+    #msg{margin-top:10px; color:red;}
+  </style>
+</head>
+
+<body>
+<div class="card">
+  <h2>🩺 AI Medical Assistant</h2>
+
+  <div class="input-box">
+    <span>👤</span>
+    <input id="u" placeholder="Username">
+  </div>
+
+  <div class="input-box">
+    <span>🔒</span>
+    <input id="p" type="password" placeholder="Password">
+  </div>
+
+  <button onclick="login()">Login</button>
+  <p id="msg"></p>
+
+  <div class="link">
+    New user? <a href="/register">Register</a>
+  </div>
+</div>
+
+<script>
+function login(){
+  fetch("/login",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    credentials:"include",
+    body:JSON.stringify({username:u.value,password:p.value})
+  })
+  .then(r=>r.json())
+  .then(d=>{
+    if(d.status==="success") location="/dashboard";
+    else msg.innerText="Invalid credentials";
+  });
+}
+</script>
+</body>
+</html>

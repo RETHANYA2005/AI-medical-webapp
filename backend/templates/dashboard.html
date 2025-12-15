@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>AI Medical Assistant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+    }
+
+    /* ---------- NAVBAR ---------- */
+    .navbar {
+  background: rgba(255,255,255,0.15);
+  backdrop-filter: blur(10px);
+  color: white;
+  padding: 15px 25px;
+
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.left-profile {
+  font-size: 18px;
+  font-weight: bold;
+  justify-self: start;
+}
+
+.center-title {
+  font-size: 20px;
+  font-weight: bold;
+  justify-self: center;
+}
+
+.nav-icons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: end;
+}
+
+
+    /* ---------- MAIN ---------- */
+    .container {
+      display: flex;
+      justify-content: center;
+      padding: 30px 10px;
+    }
+
+    .card {
+      background: white;
+      width: 100%;
+      max-width: 560px;
+      padding: 25px;
+      border-radius: 16px;
+      box-shadow: 0 12px 25px rgba(0,0,0,0.25);
+    }
+
+    h3 {
+      margin-top: 0;
+      color: #0d6efd;
+    }
+
+    textarea, input[type="file"] {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+      background: #f8fbff;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #0d6efd;
+      background: white;
+    }
+
+    button {
+      margin-top: 12px;
+      padding: 10px 18px;
+      border: none;
+      background: #198754;
+      color: white;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button.secondary {
+      background: #0d6efd;
+      margin-left: 6px;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      opacity: 0.95;
+    }
+
+    #reply, #imgReply {
+      margin-top: 12px;
+      padding: 10px;
+      background: #f1f7ff;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    hr {
+      margin: 25px 0;
+      border: none;
+      height: 1px;
+      background: #ddd;
+    }
+
+    /* ---------- HISTORY ---------- */
+    .history {
+      display: none;
+      position: fixed;
+      right: 20px;
+      top: 90px;
+      width: 320px;
+      height: 420px;
+      background: white;
+      border-radius: 14px;
+      padding: 12px;
+      overflow-y: auto;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+
+    .history h4 {
+      margin-top: 0;
+      text-align: center;
+      color: #0d6efd;
+    }
+
+    .history-item {
+      border-bottom: 1px solid #eee;
+      padding: 8px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- ---------- NAVBAR ---------- -->
+<div class="navbar">
+  <!-- LEFT -->
+  <div class="left-profile" id="profile">
+    👤 User
+  </div>
+
+  <!-- CENTER -->
+  <div class="center-title">
+    🩺 AI Medical Assistant
+  </div>
+
+  <!-- RIGHT -->
+  <div class="nav-icons">
+    <select id="lang">
+      <option value="en">English</option>
+      <option value="ta">Tamil</option>
+    </select>
+    <span onclick="toggleHistory()">📜</span>
+    <span onclick="logout()">🚪</span>
+  </div>
+</div>
+
+
+<!-- ---------- CONTENT ---------- -->
+<div class="container">
+  <div class="card">
+
+    <h3>Text / Voice Symptoms</h3>
+    <textarea id="text" rows="3" placeholder="Enter or speak your symptoms"></textarea>
+
+    <button onclick="startVoice()">🎤 Speak</button>
+    <button class="secondary" onclick="sendText()">Analyze</button>
+
+    <div id="reply"></div>
+    <button onclick="speak()">🔊 Speak Response</button>
+
+    <hr>
+
+    <h3>Image Analysis</h3>
+    <input type="file" id="image" accept="image/*">
+    <textarea id="imgPrompt" rows="2" placeholder="Describe what you want to know about the image"></textarea>
+    <button onclick="sendImage()">Analyze Image</button>
+
+    <div id="imgReply"></div>
+
+  </div>
+</div>
+
+<!-- ---------- HISTORY PANEL ---------- -->
+<div class="history" id="historyBox">
+  <h4>Chat History</h4>
+  <div id="historyContent"></div>
+</div>
+
+<script>
+/* ---------- LOAD USER ---------- */
+fetch("/me", { credentials:"include" })
+  .then(r => r.json())
+  .then(d => {
+    if(d.username){
+      document.getElementById("profile").innerText =
+        "👤 " + d.username;
+    }
+  });
+
+/* ---------- VOICE INPUT ---------- */
+function startVoice(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SR();
+  rec.lang = "en-US";
+  rec.start();
+  rec.onresult = e => {
+    document.getElementById("text").value = e.results[0][0].transcript;
+  };
+}
+
+/* ---------- VOICE OUTPUT ---------- */
+function speak(){
+  let text = document.getElementById("reply").innerText;
+  if(!text) return;
+
+  // 🔹 Clean markdown symbols
+  text = text
+    .replace(/##+/g, "")
+    .replace(/\*/g, "")
+    .replace(/•/g, "")
+    .replace(/\n+/g, ". ");
+
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = document.getElementById("lang").value === "ta" ? "ta-IN" : "en-US";
+  u.rate = 0.95;
+  u.pitch = 1;
+  window.speechSynthesis.speak(u);
+}
+
+
+/* ---------- SEND TEXT ---------- */
+function sendText(){
+  fetch("/analyze",{
+    method:"POST",
+    credentials:"include",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      text: text.value,
+      language: lang.value
+    })
+  })
+  .then(r=>r.json())
+  .then(d=>{
+    reply.innerText = d.reply;
+    loadHistory();
+  });
+}
+
+/* ---------- SEND IMAGE ---------- */
+function sendImage(){
+  const img = image.files[0];
+  if(!img){ alert("Select an image"); return; }
+
+  const fd = new FormData();
+  fd.append("image", img);
+  fd.append("prompt", imgPrompt.value);
+  fd.append("language", lang.value);
+
+  fetch("/analyze-image",{
+    method:"POST",
+    credentials:"include",
+    body:fd
+  })
+  .then(r=>r.json())
+  .then(d=>{
+    imgReply.innerText = d.reply;
+    loadHistory();
+  });
+}
+
+/* ---------- HISTORY ---------- */
+function loadHistory(){
+  fetch("/history",{credentials:"include"})
+  .then(r=>r.json())
+  .then(data=>{
+    historyContent.innerHTML="";
+    if(data.length===0){
+      historyContent.innerHTML="<p>No chat history yet</p>";
+      return;
+    }
+    data.forEach(i=>{
+      historyContent.innerHTML+=`
+        <div class="history-item">
+          <b>You:</b> ${i.message}<br>
+          <b>AI:</b> ${i.reply}
+        </div>`;
+    });
+  });
+}
+
+function toggleHistory(){
+  historyBox.style.display =
+    historyBox.style.display==="block" ? "none" : "block";
+  if(historyBox.style.display==="block") loadHistory();
+}
+
+function logout(){
+  fetch("/logout",{credentials:"include"})
+    .then(()=>location="/login");
+}
+</script>
+
+</body>
+</html>
